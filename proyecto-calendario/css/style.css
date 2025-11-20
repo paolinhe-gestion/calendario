@@ -1,0 +1,49 @@
+body{
+    font-family:'Poppins',sans-serif;
+    background-color:#FFF9F3;
+    margin:0; padding:0;
+    color:#333;
+}
+
+.container{
+    max-width:1200px;
+    margin:20px auto;
+    padding:10px;
+}
+
+.app-header{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background: linear-gradient(90deg, #FFDEE9, #B5FFFC);
+    height:60px;
+    font-size:1.5em;
+    font-weight:600;
+    color:#333;
+}
+
+.title i{
+    margin-right:10px;
+}
+
+.fab{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    background-color:#F8BBD0;
+    color:#fff;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:1.5em;
+    cursor:pointer;
+    box-shadow:0 4px 6px rgba(0,0,0,0.2);
+    transition:transform 0.2s;
+}
+
+.fab-email{right:90px; background-color:#C1F0F6;}
+
+.fab:hover{transform:scale(1.1);}

@@ -1,0 +1,45 @@
+#calendar{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.month-year{
+    text-align:center;
+    font-size:1.2em;
+    font-weight:600;
+    margin-bottom:10px;
+}
+
+.days-container{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:5px;
+}
+
+.day{
+    min-height:80px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    border-radius:8px;
+    cursor:pointer;
+    transition:transform 0.2s, box-shadow 0.2s;
+    font-weight:500;
+    position:relative;
+}
+
+.day:hover{
+    transform:scale(1.05);
+    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+.day.inhabil{
+    background:#ECECEC !important;
+    color:#AAA;
+}
+
+.day.empty{
+    background:transparent;
+    cursor:default;
+}
