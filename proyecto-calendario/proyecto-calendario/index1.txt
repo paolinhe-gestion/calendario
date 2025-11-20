@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calendario Pastel Vintage Moderno</title>
+
+<!-- Leaflet Maps -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<!-- Google Calendar API -->
+<script src="https://apis.google.com/js/api.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+
+/* -----------------------------
+      PALETA PASTEL PRINCIPAL
+------------------------------*/
+:root {
+  --rosa: #f8c8dc;
+  --menta: #c9f2e7;
+  --aqua: #c8e7ff;
+  --lila: #e1c8ff;
+  --durazno: #ffe1c8;
+  --texto: #444;
+  --blanco: #ffffff;
+}
+
+/* -----------------------------
+      FONDO DE LUNARES SUAVE
+------------------------------*/
+body {
+  font-family: "Nunito", Arial, sans-serif;
+  background-color: #fffdf8;
+  background-image: radial-gradient(#f3dfe6 1px, transparent 1px),
+                    radial-gradient(#dff3ee 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+  margin: 0;
+  padding: 0;
+  color: var(--texto);
+}
+
+/* -----------------------------
+      CONTENEDOR
+------------------------------*/
+#calendar-container {
+  width: 90%;
+  max-width: 1050px;
+  margin: 40px auto;
+  background: var(--blanco);
+  padding: 25px;
+  border-radius: 25px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+/* -----------------------------
+      HEADER CALENDARIO
+------------------------------*/
+#header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#month-year {
+  font-size: 28px;
+  font-weight: 700;
+  color: #6c4c8c;
+}
+
+/* -----------------------------
+      BOTONES PASTEL
+------------------------------*/
+button {
+  background: var(--aqua);
+  border: none;
+  padding: 10px 20px;
+  border-radius: 15px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0px 3px 10px rgba(0,0,0,0.1);
+  transition: 0.2s;
+}
+
+button:hover {
+  background: var(--menta);
+  transform: scale(1.05);
+}
+
+/* -----------------------------
+      CALENDARIO GRID
+------------------------------*/
+#calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-top: 25px;
+}
+
+/* -----------------------------
+      DÍAS DEL CALENDARIO
+------------------------------*/
+.day {
+  background: var(--blanco);
+  padding: 12px;
+  min-height: 110px;
+  border-radius: 18px;
+  border: 2px solid #f5eaf6;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  cursor: pointer;
+  transition: 0.2s;
+  position: relative;
+}
+
+.day:hover {
+  background: var(--rosa);
+  transform: translateY(-3px);
+}
+
+.inhabil {
+  background: var(--durazno) !important;
+  color: #555;
+}
+
+/* Etiquetas de oficina */
+.office-label {
+  display: block;
+  margin-top: 8px;
+  padding: 4px 6px;
+  color: #fff;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* -----------------------------
+      MODAL
+------------------------------*/
+#modal {
+  display: none;
+  position: fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background: rgba(0,0,0,0.4);
+  justify-content:center;
+  align-items:center;
+}
+
+#modal-content {
+  width: 320px;
+  background: var(--blanco);
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  animation: abrir 0.3s ease;
+}
+
+@keyframes abrir {
+  from { transform: scale(0.8); opacity:0; }
+  to { transform: scale(1); opacity:1; }
+}
+
+/* -----------------------------
+      MAPA
+------------------------------*/
+#mapModal {
+  display:none;
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background:rgba(0,0,0,0.4);
+  justify-content:center; align-items:center;
+}
+
+#map {
+  width:100%; height:90%;
+  border-radius:15px;
+}
+
+/* -----------------------------
+      INPUTS
+------------------------------*/
+select, textarea {
+  width:100%;
+  border-radius:10px;
+  border:1px solid #ddd;
+  padding:6px;
+  margin-top:4px;
+}
+
+textarea {
+  height: 70px;
+}
+</style>
+
+</head>
+<body>
+
+<!-- -----------------------------
+      CONTENEDOR DEL CALENDARIO
+------------------------------ -->
+<div id="calendar-container">
+
+    <div id="header">
+        <button onclick="prevYear()"><<</button>
+        <button onclick="prevMonth()"><</button>
+
+        <h2 id="month-year"></h2>
+
+        <button onclick="nextMonth()">></button>
+        <button onclick="nextYear()">>></button>
+    </div>
+
+    <div id="calendar"></div>
+
+    <div style="text-align:center; margin-top:25px;">
+        <button onclick="guardarLocal()">Guardar</button>
+        <button onclick="exportarDatos()">Exportar</button>
+        <button onclick="compartirDatos()">Compartir</button>
+        <button onclick="document.getElementById('importFile').click()">Importar</button>
+        <button onclick="mostrarMapa()">Mapa</button>
+        <button onclick="sincronizarGoogle()">Google Sync</button>
+        <input type="file" id="importFile" style="display:none" onchange="importarDatos(event)">
+    </div>
+
+</div>
+
+<!-- -----------------------------
+      MODAL DE EDICIÓN
+------------------------------ -->
+<div id="modal">
+    <div id="modal-content">
+        <h3 id="fecha-title"></h3>
+
+        <label>Oficina:</label>
+        <select id="oficina"></select>
+
+        <label>Notas:</label>
+        <textarea id="notas"></textarea>
+
+        <label><input type="checkbox" id="inhabil"> Día inhábil</label>
+
+        <div style="text-align:center; margin-top:15px;">
+            <button onclick="guardarDia()">Guardar</button>
+            <button onclick="actualizarEventoGoogle(fechaSeleccionada)">Actualizar Google</button>
+            <button onclick="eliminarEventoGoogle(fechaSeleccionada)">Eliminar Google</button>
+            <button onclick="cerrarModal()">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- -----------------------------
+      MODAL DEL MAPA
+------------------------------ -->
+<div id="mapModal">
+    <div style="width:80%; height:80%; background:white; border-radius:20px; padding:10px; position:relative;">
+        <button onclick="cerrarMapa()" style="position:absolute; right:15px; top:15px;">Cerrar</button>
+        <h3 style="text-align:center;">Mapa de Visitas</h3>
+        <div id="map"></div>
+    </div>
+</div>
+
+<script>
+
+/* ================================
+      LISTA DE OFICINAS
+================================ */
+const oficinas = [
+ "ALAMO","NARANJOS","PAPANTLA","PAPANTLA CUMBRES","POZA RICA","POZA RICA REFINERIA",
+ "POZA RICA TAJIN","TUXPAN","ALTAMIRA","CIUDAD MANTE","PANUCO","TAMPICO MADERO",
+ "TAMPICO NORTE","VICTORIA ORIENTE","VICTORIA RIO","AGUASCALIENTES NORTE",
+ "AGUASCALIENTES ORIENTE","FRESNILLO","RIO GRANDE","ZACATECAS",
+ "ZACATECAS GUADALUPE","MATAMOROS PLAYA","MATAMOROS PONIENTE",
+ "MATAMOROS RIO","REYNOSA","REYNOSA BRAVO","REYNOSA PONIENTE",
+ "RIO BRAVO","MONTEMORELOS","MONTERREY PASTORA CI","MONTERREY SULTANA CI",
+ "SALTILLO","SALTILLO NORTE","SALTILLO ORIENTE","SALTILLO SUR","CIUDAD ACUÑA",
+ "MONCLOVA NORTE","NUEVA ROSITA","NUEVO LAREDO","PIEDRAS NEGRAS"
+];
+
+/* =================================
+      DATA STORAGE
+================================= */
+let data = JSON.parse(localStorage.getItem("calendarData")) || {};
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let fechaSeleccionada = null;
+
+/* =================================
+      COLORES AUTOMÁTICOS
+================================= */
+function colorOfOffice(office) {
+    let hash = 0;
+    for (let i = 0; i < office.length; i++) {
+        hash = office.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const hue = Math.abs(hash % 360);
+    return `hsl(${hue}, 70%, 60%)`;
+}
+
+/* =================================
+      CREAR CALENDARIO
+================================= */
+function crearCalendario() {
+    const calendar = document.getElementById("calendar");
+    calendar.innerHTML = "";
+
+    const date = new Date(currentYear, currentMonth, 1);
+    const monthName = date.toLocaleString("es", { month:"long" });
+    document.getElementById("month-year").textContent =
+        monthName.toUpperCase() + " " + currentYear;
+
+    const startDay = date.getDay();
+    const daysInMonth = new Date(currentYear, currentMonth+1, 0).getDate();
+
+    for (let i = 0; i < startDay; i++) {
+        calendar.innerHTML += `<div></div>`;
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${currentYear}-${String(currentMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+
+        let html = `<b>${d}</b>`;
+
+        if (data[key]) {
+            if (data[key].office) {
+                html += `<span class="office-label" style="background:${colorOfOffice(data[key].office)}">${data[key].office}</span>`;
+            }
+            if (data[key].notes) {
+                html += `<div style="font-size:11px; margin-top:5px;">${data[key].notes}</div>`;
+            }
+        }
+
+        calendar.innerHTML += `<div class="day ${data[key]?.inhabil ? "inhabil":""}" onclick="editarDia('${key}')">${html}</div>`;
+    }
+}
+
+/* =================================
+      EDITAR DÍA
+================================= */
+function editarDia(key) {
+    fechaSeleccionada = key;
+    document.getElementById("fecha-title").textContent = key;
+
+    document.getElementById("oficina").innerHTML =
+       "<option value=''>-- Ninguna --</option>" +
+       oficinas.map(o => `<option>${o}</option>`).join("");
+
+    if (data[key]) {
+        document.getElementById("oficina").value = data[key].office || "";
+        document.getElementById("notas").value = data[key].notes || "";
+        document.getElementById("inhabil").checked = data[key].inhabil || false;
+    }
+
+    document.getElementById("modal").style.display = "flex";
+}
+
+function cerrarModal() {
+    document.getElementById("modal").style.display = "none";
+}
+
+function guardarDia() {
+    const office = document.getElementById("oficina").value;
+    const notes = document.getElementById("notas").value;
+    const inh = document.getElementById("inhabil").checked;
+
+    data[fechaSeleccionada] = {
+        office: office || null,
+        notes: notes,
+        inhabil: inh,
+        googleEventId: data[fechaSeleccionada]?.googleEventId || null
+    };
+
+    localStorage.setItem("calendarData", JSON.stringify(data));
+    crearCalendario();
+    cerrarModal();
+}
+
+/* =================================
+      MAPA
+================================= */
+const officeLocations = {
+ "ALAMO":[20.9091,-97.6742],"NARANJOS":[21.3531,-97.6753],
+ "PAPANTLA":[20.446,-97.3259],"PAPANTLA CUMBRES":[20.45,-97.31],
+ "POZA RICA":[20.5345,-97.4595],"POZA RICA REFINERIA":[20.53,-97.47],
+ "POZA RICA TAJIN":[20.55,-97.43],"TUXPAN":[20.9531,-97.406],
+ "ALTAMIRA":[22.392,-97.943],"CIUDAD MANTE":[22.7411,-98.9739],
+ "PANUCO":[22.0534,-98.1704],"TAMPICO MADERO":[22.2614,-97.8366],
+ "TAMPICO NORTE":[22.29,-97.86],"VICTORIA ORIENTE":[23.7369,-99.1483],
+ "VICTORIA RIO":[23.74,-99.15],"AGUASCALIENTES NORTE":[21.8794,-102.295],
+ "AGUASCALIENTES ORIENTE":[21.88,-102.28],"FRESNILLO":[23.1692,-102.8677],
+ "RIO GRANDE":[23.8297,-103.0292],"ZACATECAS":[22.7709,-102.5832],
+ "ZACATECAS GUADALUPE":[22.75,-102.52],"MATAMOROS PLAYA":[25.8673,-97.504],
+ "MATAMOROS PONIENTE":[25.87,-97.53],"MATAMOROS RIO":[25.88,-97.52],
+ "REYNOSA":[26.0922,-98.2778],"REYNOSA BRAVO":[26.1,-98.28],
+ "REYNOSA PONIENTE":[26.09,-98.3],"RIO BRAVO":[26.0567,-98.0938],
+ "MONTEMORELOS":[25.1893,-99.8158],"MONTERREY PASTORA CI":[25.6751,-100.318],
+ "MONTERREY SULTANA CI":[25.6714,-100.309],"SALTILLO":[25.4232,-100.993],
+ "SALTILLO NORTE":[25.45,-100.99],"SALTILLO ORIENTE":[25.42,-100.96],
+ "SALTILLO SUR":[25.39,-100.99],"CIUDAD ACUÑA":[29.3232,-100.9527],
+ "MONCLOVA NORTE":[26.91,-101.42],"NUEVA ROSITA":[27.9333,-101.2333],
+ "NUEVO LAREDO":[27.4769,-99.5164],"PIEDRAS NEGRAS":[28.7057,-100.5234]
+};
+
+let map;
+
+function mostrarMapa() {
+    document.getElementById("mapModal").style.display = "flex";
+
+    if (!map) {
+        map = L.map("map").setView([23.0,-99.0], 6);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom:19
+        }).addTo(map);
+    }
+
+    actualizarMapa();
+}
+
+function cerrarMapa() {
+    document.getElementById("mapModal").style.display = "none";
+}
+
+function actualizarMapa() {
+    if (window.markersLayer) window.markersLayer.clearLayers();
+    else window.markersLayer = L.layerGroup().addTo(map);
+
+    for (const key in data) {
+        if (!data[key].office) continue;
+
+        const coords = officeLocations[data[key].office];
+        if (!coords) continue;
+
+        const marker = L.circleMarker(coords, {
+            radius:10,
+            fillColor:colorOfOffice(data[key].office),
+            color:"#000",
+            weight:1,
+            fillOpacity:.8
+        });
+
+        marker.bindPopup(`<b>${data[key].office}</b><br>${key}<br>${data[key].notes||""}`);
+        window.markersLayer.addLayer(marker);
+    }
+}
+
+/* =================================
+      GUARDAR / IMPORTAR / EXPORTAR
+================================= */
+function guardarLocal() {
+    localStorage.setItem("calendarData", JSON.stringify(data));
+    alert("Datos guardados.");
+}
+
+function exportarDatos() {
+    const blob = new Blob([JSON.stringify(data)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "calendario.json";
+    a.click();
+}
+
+async function compartirDatos() {
+    const blob = new Blob([JSON.stringify(data)], {type:"application/json"});
+    const file = new File([blob], "calendario.json", {type:"application/json"});
+
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
+        await navigator.share({
+            title:"Calendario",
+            text:"Te comparto mi calendario pastel",
+            files:[file]
+        });
+    } else {
+        exportarDatos();
+        alert("Tu navegador no soporta compartir directo.");
+    }
+}
+
+function importarDatos(event) {
+    const file = event.target.files[0];
+    const reader = new FileReader();
+    reader.onload = e => {
+        data = JSON.parse(e.target.result);
+        localStorage.setItem("calendarData", JSON.stringify(data));
+        crearCalendario();
+    };
+    reader.readAsText(file);
+}
+
+/* =================================
+      GOOGLE CALENDAR
+================================= */
+const CLIENT_ID = "829631447582-nhbvgujl0tlqrooj2gju7cie7633a6ft.apps.googleusercontent.com";
+const SCOPES = "https://www.googleapis.com/auth/calendar.events";
+let tokenClient;
+
+function loadGoogleAPI() {
+    gapi.load("client", async () => {
+        await gapi.client.init({
+            apiKey:"",
+            discoveryDocs:["https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest"],
+        });
+    });
+}
+
+window.onload = function() {
+    loadGoogleAPI();
+    tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback:""
+    });
+    crearCalendario();
+};
+
+function sincronizarGoogle() {
+    tokenClient.callback = async () => {
+        await subirEventosGoogle();
+        alert("Sincronización completada.");
+    };
+    tokenClient.requestAccessToken();
+}
+
+async function subirEventosGoogle() {
+    for (const key in data) {
+        if (!data[key].office) continue;
+
+        if (data[key].googleEventId) await actualizarEventoGoogle(key);
+        else await crearEventoGoogle(key);
+    }
+}
+
+async function crearEventoGoogle(fecha) {
+    const item = data[fecha];
+    const [y,m,d] = fecha.split("-");
+
+    const event = {
+        summary: item.office,
+        description: item.notes,
+        start: { date: fecha },
+        end: { date: `${y}-${m}-${String(Number(d)+1).padStart(2,"0")}` }
+    };
+
+    try {
+        const r = await gapi.client.calendar.events.insert({
+            calendarId:"primary",
+            resource:event
+        });
+        item.googleEventId = r.result.id;
+        localStorage.setItem("calendarData", JSON.stringify(data));
+    } catch(err) { console.error(err); }
+}
+
+async function actualizarEventoGoogle(fecha) {
+    const item = data[fecha];
+    if (!item.googleEventId) return;
+
+    const [y,m,d] = fecha.split("-");
+
+    const event = {
+        summary:item.office,
+        description:item.notes,
+        start:{date:fecha},
+        end:{date:`${y}-${m}-${String(Number(d)+1).padStart(2,"0")}`}
+    };
+
+    try {
+        await gapi.client.calendar.events.update({
+            calendarId:"primary",
+            eventId:item.googleEventId,
+            resource:event
+        });
+    } catch(err) { console.error(err); }
+}
+
+async function eliminarEventoGoogle(fecha) {
+    const item = data[fecha];
+    if (!item.googleEventId) return alert("Sin evento en Google.");
+
+    try {
+        await gapi.client.calendar.events.delete({
+            calendarId:"primary",
+            eventId:item.googleEventId
+        });
+        delete item.googleEventId;
+        localStorage.setItem("calendarData", JSON.stringify(data));
+        alert("Evento eliminado de Google Calendar.");
+    } catch(err) {}
+}
+
+/* =================================
+      NAVEGACIÓN
+================================= */
+function nextMonth(){ currentMonth++; if(currentMonth>11){currentMonth=0; currentYear++;} crearCalendario();}
+function prevMonth(){ currentMonth--; if(currentMonth<0){currentMonth=11; currentYear--;} crearCalendario();}
+function nextYear(){ currentYear++; crearCalendario(); }
+function prevYear(){ currentYear--; crearCalendario(); }
+
+</script>
+
+</body>
+</html>
